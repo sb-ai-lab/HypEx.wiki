@@ -25,9 +25,9 @@
 **ATT** — это средний эффект воздействия **на тех, кто реально получил воздействие** (был в тестовой группе).
 
 **Формула:**
-$$
-ATT = \frac{1}{N_T} \sum_{i \in T} \left( Y_i^{\mathrm{treated}} - Y_{i, \mathrm{matched}}^{\mathrm{control}} \right)
-$$
+
+$ATT = \frac{1}{N_T} \sum_{i \in T} \left( Y_i^{\text{treated}} - Y_{i, \text{matched}}^{\text{control}} \right)$
+
 - $N_T$ — количество объектов в тестовой (treated) группе.
 - $Y_i^{\text{treated}}$ — результат (метрика) для объекта $i$ из тестовой группы.
 - $Y_{i, \text{matched}}^{\text{control}}$ — результат для подобранного по мэтчингу объекта из контрольной группы.
@@ -40,9 +40,9 @@ ATT показывает, насколько в среднем изменила�
 **ATC** — это средний эффект, который был бы у контрольной группы, **если бы они получили воздействие**.
 
 **Формула:**
-$$
-ATC = \frac{1}{N_C} \sum_{j \in C} \left( Y_{j, \text{matched}}^{\text{treated}} - Y_j^{\text{control}} \right)
-$$
+
+$ATC = \frac{1}{N_C} \sum_{j \in C} \left( Y_{j, \text{matched}}^{\text{treated}} - Y_j^{\text{control}} \right)$
+
 - $N_C$ — количество объектов в контрольной (control) группе.
 - $Y_j^{\text{control}}$ — результат для объекта $j$ из контрольной группы.
 - $Y_{j, \text{matched}}^{\text{treated}}$ — результат для подобранного по мэтчингу объекта из тестовой группы.
@@ -55,9 +55,9 @@ ATC отвечает на вопрос: "А что было бы, если бы 
 **ATE** — это **средний эффект воздействия** по всей выборке, то есть обобщение ATT и ATC.
 
 **Формула:**
-$$
-ATE = \frac{N_T}{N} \cdot ATT + \frac{N_C}{N} \cdot ATC
-$$
+
+$ATE = \frac{N_T}{N} \cdot ATT + \frac{N_C}{N} \cdot ATC$
+
 - $N = N_T + N_C$ — общее число объектов.
 
 **Простыми словами:**  
