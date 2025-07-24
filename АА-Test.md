@@ -1,3 +1,79 @@
+# AA Test: Quick Validation of Split Correctness
+
+**AA Test** is a crucial stage in preparing and validating experiments like A/B testing. It verifies that the selected data split is truly random and that groups are comparable.
+
+**Why AA Test is needed:**  
+- Validates correct random splitting (no systematic differences between groups).  
+- Selects the optimal splitting method from multiple options.  
+- Checks applicability of statistical tests for homogeneity assessment.  
+
+**HypEx Capabilities for AA Testing:**  
+- Rapid creation and analysis of synthetic and real-world data.  
+- Support for stratification and custom column roles (`feature`, `treatment`, `target`, `info`, `stratification`).  
+- Flexible configuration of iterations, random state, and sample size.  
+- Automatic calculation of statistical tests (TTest, KSTest) and result visualization.  
+- Handles large datasets and data subset sampling.  
+
+**Usage Example:**  
+```python
+from hypex import AATest
+from hypex.dataset import Dataset, InfoRole, StratificationRole, TargetRole, TreatmentRole
+
+data = Dataset(
+    roles={
+        "user_id": InfoRole(int),
+        "treat": TreatmentRole(int),
+        "pre_spends": TargetRole(),
+        "post_spends": TargetRole(),
+        "gender": StratificationRole(str)
+    }, data="data.csv",
+)
+
+aa = AATest(n_iterations=10, stratification=True)
+res = aa.execute(data)
+print(res.resume)
+```
+
+**AA Test in HypEx** is a fast way to ensure your groups are truly comparable and your experiment is valid.
+
+## Statistical Tests Used
+- **T-test** and **KS-test** for **numerical features**.  
+- **Chi-square test** for **categorical features**.  
+
+> **OK** result per feature → groups are homogeneous.  
+> **NOT OK** → groups are non-homogeneous; split requires refinement.  
+
+## Interpreting p-value
+- **p-value**: Probability of observing group differences by chance if groups are identical.  
+- **p-value > 0.05** → differences are statistically insignificant; groups are homogeneous.  
+Learn more: [Wikipedia: p-value](https://en.wikipedia.org/wiki/P-value).  
+
+## AA Score Calculation in HypEx
+**AA Score** is a composite metric evaluating group split quality in AA tests. It incorporates p-values from all numerical features (weighted) and mean test scores.  
+
+### Formula Essence:  
+1. Collect p-values for all numerical features (per test: T-test/KS-test) with feature weights.  
+2. Calculate weighted average p-value.  
+3. Multiply averaged p-value by 2/3.  
+4. Add 1/3 of the mean test score (proportion of tests where homogeneity was confirmed).  
+
+### Equation:  
+$$
+\text{AA Split Score} = \frac{2}{3} \cdot \overline{p\text{-value}} + \frac{1}{3} \cdot \text{mean test score}
+$$  
+where:  
+- $\overline{p\text{-value}}$ = weighted average p-value for numerical features  
+- $\text{mean test score}$ = proportion of successful homogeneity tests  
+
+## Sample Output  
+
+| feature      | TTest aa test | KSTest aa test | result  | control mean | test mean | difference | p-value (TTest) | p-value (KS) |  
+|--------------|---------------|----------------|---------|--------------|-----------|------------|-----------------|--------------|  
+| pre_spends   | OK            | NOT OK         | OK      | 487.0        | 487.2     | 0.2        | 0.65            | 0.93         |  
+| post_spends  | OK            | OK             | OK      | 452.5        | 451.8     | -0.7       | 0.36            | 0.57         |  
+
+---  
+
 # AA Test: Быстрая проверка корректности разбиения
 
 **AA-тест** — это ключевой этап при подготовке и валидации экспериментов, таких как A/B-тестирование. Он позволяет убедиться, что выбранное разбиение данных действительно случайное и группы сопоставимы между собой.
