@@ -4,7 +4,7 @@
 
 **Why AA Test is needed:**  
 - Validates correct random splitting (no systematic differences between groups).  
-- Selects the optimal splitting method from multiple options.  
+- Selects the best data splitting option from multiple options.  
 - Checks applicability of statistical tests for homogeneity assessment.  
 
 **HypEx Capabilities for AA Testing:**  
