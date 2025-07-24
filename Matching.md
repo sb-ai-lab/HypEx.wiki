@@ -1,5 +1,153 @@
 # Matching
 
+**Matching** is a tool for accurate group comparison when standard A/B testing isn't feasible. It eliminates bias from baseline feature differences, enabling fairer effect estimation.
+
+## How Matching Works in HypEx
+
+1. **Role Assignment**  
+   - **FeatureRole** - Characteristics used for pair matching  
+   - **TreatmentRole** - Binary column indicating test group membership  
+   - **TargetRole** - Target metric (e.g., revenue)  
+   - **InfoRole** - Auxiliary information (IDs, etc.)  
+
+2. **Matching Pipeline**  
+   - Encodes categorical features  
+   - Computes distances between objects (Mahalanobis or L2)  
+   - Finds minimal-distance pairs from opposite groups using faiss search  
+   - Estimates effects: ATT, ATC, ATE  
+
+## Key Causal Effect Metrics
+
+After matching, these metrics interpret treatment effect (e.g., new features, promotions):
+
+### 1. ATT (Average Treatment effect on Treated)
+**ATT** measures average effect **on those who actually received treatment** (test group).  
+
+**Formula:**  
+$ATT = \frac{1}{N_T} \sum_{i \in T} \left( Y_i^{\text{treated}} - Y_{i, \text{matched}}^{\text{control}} \right)$  
+
+- $N_T$: Test group size  
+- $Y_i^{\text{treated}}$: Outcome for test group object $i$  
+- $Y_{i, \text{matched}}^{\text{control}}$: Outcome for matched control group object  
+
+**Put simply:**  
+ATT shows how the target metric changed for treated users compared to similar control users.
+
+### 2. ATC (Average Treatment effect on Controls)
+**ATC** estimates average effect **if control group received treatment**.  
+
+**Formula:**  
+$ATC = \frac{1}{N_C} \sum_{j \in C} \left( Y_{j, \text{matched}}^{\text{treated}} - Y_j^{\text{control}} \right)$  
+
+- $N_C$: Control group size  
+- $Y_j^{\text{control}}$: Outcome for control group object $j$  
+- $Y_{j, \text{matched}}^{\text{treated}}$: Outcome for matched test group object  
+
+**Put simply:**  
+ATC answers: "What would happen if we treated the control group?"
+
+### 3. ATE (Average Treatment Effect)
+**ATE** measures **overall average treatment effect**, combining ATT and ATC.  
+
+**Formula:**  
+$ATE = \frac{N_T}{N} \cdot ATT + \frac{N_C}{N} \cdot ATC$  
+
+- $N = N_T + N_C$: Total population size  
+
+**Put simply:**  
+ATE is the size-weighted average difference between groups - the primary indicator of overall impact.
+
+### HypEx Output Example
+In `result.resume`:
+
+| | Effect Size | Standard Error | P-value | CI Lower | CI Upper | Metric |
+|-------------|---------------|---------|----------|----------|--------------|--------|
+| ATT         | 63.37         | 2.45    | 0.0      | 58.57    | 68.16        | post_spends |
+| ATC         | 96.47         | 1.57    | 0.0      | 93.40    | 99.55        | post_spends |
+| ATE         | 80.13         | 1.44    | 0.0      | 77.31    | 82.95        | post_spends |
+
+- **ATT = 63.37**: Average effect for test group  
+- **ATC = 96.47**: Estimated effect for control group  
+- **ATE = 80.13**: Overall population effect  
+
+### When to Use Each Metric
+- **ATT**: When focusing on actual treatment recipients (e.g., users who saw new feature)  
+- **ATC**: When estimating control group impact  
+- **ATE**: For general population effects (default)  
+
+**In HypEx**, select metrics via `metric` parameter:
+```python
+test = Matching(metric="att")  # ATT
+test = Matching(metric="atc")  # ATC
+test = Matching(metric="ate")  # ATE (default)
+```
+
+### Summary:
+- **ATT**: Effect for treated objects  
+- **ATC**: Effect for control objects  
+- **ATE**: Weighted overall effect  
+
+> HypEx reports selected metric under `Effect Size`.
+
+## Post-Matching Group Homogeneity Check
+- **T-test** and **KS-test** for numerical features:  
+  - Verify feature distribution similarity after matching  
+  - `OK` = homogeneity achieved  
+  - `NOT OK` = possible imbalance (check pair quality)  
+- **p-value**: Probability of random difference ([p-value](https://en.wikipedia.org/wiki/P-value)). p-value > 0.05 indicates homogeneity.
+
+## Code Example
+```python
+from hypex import Matching
+from hypex.dataset import Dataset, FeatureRole, InfoRole, TargetRole, TreatmentRole
+
+data = Dataset(
+    roles={
+        "user_id": InfoRole(int),
+        "treat": TreatmentRole(int),
+        "post_spends": TargetRole(float)
+    },
+    data="data.csv",
+    default_role=FeatureRole(),
+)
+
+data = data.fillna(method="bfill")
+test = Matching(quality_tests=['t-test', 'ks-test'])
+result = test.execute(data)
+print(result.resume)
+print(result.quality_results)
+```
+
+## Sample Report
+
+**Effect Estimation:**
+
+| | Effect Size | Standard Error | P-value | CI Lower | CI Upper | Metric |
+|-------------|---------------|---------|----------|----------|--------------|--------|
+| ATT         | 63.37         | 2.45    | 0.0      | 58.57    | 68.16        | post_spends |
+| ATC         | 96.47         | 1.57    | 0.0      | 93.40    | 99.55        | post_spends |
+| ATE         | 80.13         | 1.44    | 0.0      | 77.31    | 82.95        | post_spends |
+
+**Group Homogeneity Check:**
+
+| feature       | TTest pass | TTest p-value | KSTest pass | KSTest p-value |
+|---------------|------------|---------------|-------------|----------------|
+| signup_month  | NOT OK     | 0.00          | NOT OK      | 0.00           |
+| pre_spends    | NOT OK     | 1.8e-212      | NOT OK      | 3.2e-231       |
+| age           | OK         | 0.96          | OK          | 0.72           |
+
+## Matching Flexibility in HypEx
+- Select effect metrics (`metric="ate"`, `"att"`, `"atc"`)  
+- Choose distance metrics (`distance="mahalanobis"` or `"l2"`)  
+- Configure balance tests for pair quality  
+
+**Matching in HypEx** provides fast, transparent effect estimation accounting for key features - even with initially imbalanced groups!
+
+
+---
+
+# Matching
+
 **Matching** — это инструмент для корректного сравнения групп в ситуациях, когда стандартный A/B-тест невозможен. Мэтчинг позволяет устранить искажения, связанные с различиями в базовых признаках, и получить более честную оценку эффекта.
 
 ## Как работает Matching в HypEx
