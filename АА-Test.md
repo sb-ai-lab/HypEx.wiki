@@ -1,4 +1,4 @@
-# AA Test: Quick Validation of Split Correctness
+# AA Test
 
 **AA Test** is a crucial stage in preparing and validating experiments like A/B testing. It verifies that the selected data split is truly random and that groups are comparable.
 
