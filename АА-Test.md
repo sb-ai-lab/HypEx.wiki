@@ -58,9 +58,11 @@ Learn more: [Wikipedia: p-value](https://en.wikipedia.org/wiki/P-value).
 4. Add 1/3 of the mean test score (proportion of tests where homogeneity was confirmed).  
 
 ### Equation:  
+
 $$
 \text{AA Split Score} = \frac{2}{3} \cdot \overline{p\text{-value}} + \frac{1}{3} \cdot \text{mean test score}
 $$  
+
 where:  
 - $\overline{p\text{-value}}$ = weighted average p-value for numerical features  
 - $\text{mean test score}$ = proportion of successful homogeneity tests  
